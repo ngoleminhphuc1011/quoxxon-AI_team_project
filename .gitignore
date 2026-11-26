@@ -1,0 +1,16 @@
+# Environment variables
+.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# Keys, certificates, and password/credential files
+*.key
+*.pem
+*.p12
+*.pfx
+*password*
+*secret*
+*credentials*
+secrets/
