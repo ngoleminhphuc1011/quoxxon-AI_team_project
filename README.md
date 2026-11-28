@@ -9,3 +9,9 @@ Designed to coordinate autonomous agent workflows and collaboration.
 
 - [`docs/setup.md`](docs/setup.md) — run Paperclip on your own machine
 - [`notes/paperclip.md`](notes/paperclip.md) — audit of Paperclip as the orchestration backbone
+
+## License
+
+Copyright 2026 the Quoxxon authors.
+
+Licensed under the Apache License, Version 2.0. See [`LICENSE`](LICENSE) for the full text.
