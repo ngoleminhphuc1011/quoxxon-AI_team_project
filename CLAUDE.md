@@ -9,6 +9,8 @@ A platform for a self-operating team of AI agents. Status: planning, no source c
 
 ## graphify
 
+**Paused during the planning phase.** The repo is small enough to read directly, so the graph is not worth its build and per-call cost. Ignore the rules below until the graph is re-enabled (planned for week 3–4, pointed at the Paperclip source, not this repo). To re-enable: `mv .claude/settings.graphify-hooks.json.disabled .claude/settings.json` and rebuild with `/graphify`.
+
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
 Rules:

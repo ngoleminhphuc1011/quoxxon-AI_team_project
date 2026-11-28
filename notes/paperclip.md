@@ -13,6 +13,8 @@
 | Paperclip instance | ✅ `~/.paperclip/instances/default` already onboarded (first run 2026-11-26) |
 | Paperclip source code | Not cloned (not needed for `npx`). If cloned, keep it outside this repo (e.g. `d:\PROJECTS\paperclip`) |
 | Test run, UI at :3100 | ✅ Running, `/api/health` returns `ok` (2026-11-27) |
+| Company and agents created | ✅ Company "Quoxxon", 2 agents (2026-11-28) |
+| Dashboard reachable | ✅ After creating a `process` agent, see "Onboarding gate" below |
 
 ---
 
@@ -146,10 +148,96 @@ MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 clos
 
 This is a Node runtime warning from Paperclip itself. No action needed for now.
 
-**Not tested yet:** creating a company and an agent in the UI.
+**2026-11-28: onboarding gate and the agent lifecycle**
+
+Created company "Quoxxon" and agent "Quox bot" through the UI. The wizard then demanded a model connection and locked the dashboard behind a "Connect a model" screen with no skip button.
+
+**Symptom**
+
+```
+Browser sign-in requires Python 3 and a working local terminal.
+Install Python 3 on this execution host, then start sign-in again.
+```
+
+The machine has Python 3.15, but the command is `python`, not `python3`. Not confirmed whether that naming is the actual cause.
+
+**Cause**
+
+Agents move through a lifecycle: `preparing` → `verifying` → `ready`. Only `ready` agents can work. Observed state of the two agents:
+
+| Agent | Adapter | Lifecycle | Holds |
+|---|---|---|---|
+| Quox bot | `claude_local` | `paused` | `['setup']` |
+| Test Process Agent | `process` | `ready` | none |
+
+A `claude_local` agent *is* the Claude Code CLI on this machine, so Paperclip will not verify it until that CLI can reach a model. Without one it stays in a `setup` hold.
+
+**Workaround**
+
+Create an agent that needs no model. `process` only runs a shell command, so it verifies immediately:
+
+```bash
+curl -X POST http://127.0.0.1:3100/api/companies/<COMPANY_ID>/agents \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Test Process Agent","role":"general","adapterType":"process",
+       "adapterConfig":{"command":"node","args":["--version"],"timeoutSec":30,"graceSec":15},
+       "runtimeConfig":{"heartbeat":{"enabled":false,"wakeOnDemand":false}}}'
+```
+
+Returned HTTP 201 and reached `ready` within seconds. The dashboard unlocked on reload.
+
+> **Inference, not documented:** the gate appears to check whether the company has any `ready` agent, rather than targeting a specific agent. This matches the observed behaviour but was not confirmed against Paperclip's source.
+
+Note: `process` cannot be selected in the UI at all. It is API-only (docs.paperclip.ing/reference/adapters/process).
+
+**⚠️ Risky defaults found on "Quox bot"**
+
+| Setting | Default | Risk |
+|---|---|---|
+| `dangerouslySkipPermissions` | `true` | The agent runtime would run any command without asking |
+| `maxTurnsPerRun` | `1000` | Up to 1000 steps in a single run |
+
+These conflict with our hard-limits principle. Harmless while agents are paused, but must be changed before any real run. Note that the `opencode_local` custom-provider override is documented as only applying when `dangerouslySkipPermissions` is on — that tension needs resolving in the security phase.
+
+**Not tested yet:** running an agent, budgets, approval gates.
+
+## Connecting a model gateway (OmniRoute)
+
+Paperclip does not call models. It starts programs and reads their output:
+
+```
+Paperclip → starts a program → that program calls a gateway → a model provider
+```
+
+Paperclip only owns the first arrow, so no provider lock-in is enforced by it.
+
+The `opencode_local` adapter documents a **custom OpenAI-compatible endpoint**, which is the likely integration point for OmniRoute (docs.paperclip.ing/reference/adapters/opencode):
+
+- `PAPERCLIP_OPENCODE_PROVIDERS` takes a JSON provider definition with a `baseURL` and `apiKey`
+- the agent's `model` is then set to `provider/model`
+- ⚠️ documented as applying only when `dangerouslySkipPermissions` is on
+
+**Unverified:** whether OmniRoute exposes an OpenAI-compatible API, its license, and the terms of the providers it routes to.
+
+## Decisions
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-11-28 | Keep Paperclip as dashboard and agent manager | Runs locally, MIT, adapter model avoids lock-in |
+| 2026-11-28 | Do not connect a Claude subscription yet | Terms-of-service question unresolved |
+| 2026-11-28 | Each team member runs their own instance | Data is local to each machine; sharing needs auth config |
 
 ## Open questions
 
-- [ ] Which earlier run created the data in `~/.paperclip`? Reuse it or create a new instance?
-- [ ] Does the `claude_local` adapter work with our current Claude plan? Do the terms of service allow it?
-- [ ] Where are budgets and approvals configured: per agent or per company?
+- [ ] Does OmniRoute expose an OpenAI-compatible API? What license and provider terms?
+- [ ] Does the `claude_local` adapter comply with Anthropic's terms for automated use?
+- [ ] Can `dangerouslySkipPermissions` be turned off without losing the custom-provider override?
+- [ ] Can an existing agent's `adapterType` be changed, or must a new agent be created? (undocumented)
+- [ ] Where are budgets and approval gates configured: per agent or per company?
+- [ ] How do we share one instance across two people later? (Tailscale + auth mode, untested)
+
+## Next session
+
+1. Verify OmniRoute: license, API shape, provider terms
+2. Upgrade Node to 24.15+ and re-run
+3. Test one real agent run with the `process` adapter (no AI, just a shell command)
