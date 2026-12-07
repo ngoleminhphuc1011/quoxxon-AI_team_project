@@ -17,3 +17,39 @@ secrets/
 
 # Graphify output (generated)
 graphify-out/
+
+# === Security & Runtime Hygiene ===
+.env
+*.sqlite*
+*.db
+*.key
+*.pem
+*secret*
+*credentials*
+config.json
+runtime-info.json
+workspace/knowledge/*
+!workspace/knowledge/.gitkeep
+workspace/output/*
+!workspace/output/.gitkeep
+*.img
+*.xz
+*.zip
+
+# === Security & Runtime Hygiene ===
+.env
+*.sqlite*
+*.db
+*.key
+*.pem
+*secret*
+*credentials*
+config.json
+runtime-info.json
+workspace/knowledge/*
+!workspace/knowledge/.gitkeep
+workspace/output/*
+!workspace/output/.gitkeep
+*.img
+*.xz
+*.zip
